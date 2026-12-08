@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon with LiquidGlassEngine</title>
+<link rel="icon" href="data:,"><style>
+body{margin:0;background:#111721;color:#fff;font:14px system-ui} main{position:relative;height:100dvh} canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#glass{pointer-events:none}
+</style><main><canvas id="neon"></canvas><canvas id="glass" aria-hidden="true"></canvas></main>
+<script type="module">
+import { NeonEngine,getPreset,bridgeLiquidGlass } from '../dist/neonengine.js';
+import { LiquidGlassEngine,mediaBackground } from '../studio/vendor/liquid-glass.js';
+const source=document.querySelector('#neon'),target=document.querySelector('#glass');
+const neon=new NeonEngine(source,{autoStart:false,scene:{background:'#172131'}});
+neon.add({...getPreset('chem-blue').object,width:.65,height:.77});
+neon.add({...getPreset('classic').object,width:.70,height:.49});
+const glass=new LiquidGlassEngine(target,{autoStart:false,background:mediaBackground(source,{dynamic:true})});
+const lens=glass.add({x:1,y:1,width:1,height:1,shape:{type:'capsule'},material:{thickness:42,curvature:.52,ior:1.55,refractionWidth:31}});
+const align=()=>{const {width,height}=target.getBoundingClientRect();lens.update({x:width*.25,y:height*.30,width:width*.50,height:height*.35});};
+const size=new ResizeObserver(align);
+size.observe(target);align();
+const bridge=bridgeLiquidGlass(neon,glass);
+neon.start();
+addEventListener('pagehide',()=>{bridge.dispose();size.disconnect();neon.dispose();glass.dispose();},{once:true});
+</script>

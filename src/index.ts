@@ -1,0 +1,11 @@
+export * from './config.js';
+export * from './engine.js';
+export * from './sensors.js';
+export * from './integration.js';
+export * from './presets.js';
+export { rasterShape, shapeContains, shapeFromSVG, connectedShape } from './shape.js';
+export { seedFluid, remapFluid, fluidDiagnostics, randomSeed } from './fluid.js';
+export type { FluidState, LiquidImpulse } from './fluid.js';
+export { sampleIllumination, temperatureColor } from './lighting.js';
+export type { LightSample } from './lighting.js';
+export type { EngineStats } from './performance.js';

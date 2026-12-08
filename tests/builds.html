@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Built bundles</title>
+<canvas id="one" width="160" height="120"></canvas><canvas id="two" width="160" height="120"></canvas><output id="result"></output>
+<script src="/dist/neonengine.global.js"></script>
+<script type="module">
+import { NeonEngine, getPreset } from '/dist/neonengine.js';
+import { orientationGravity } from '/dist/sensors.js';
+import { bindSurface } from '/dist/integration.js';
+const module=new NeonEngine(document.querySelector('#one'),{autoStart:false});
+module.add(getPreset('classic').object);
+const iife=new window.NeonEngine.NeonEngine(document.querySelector('#two'),{autoStart:false});
+iife.add(window.NeonEngine.getPreset('chem-blue').object);
+module.step(3);iife.step(3);
+const detach=bindSurface(module,document.querySelector('#result'));
+if(module.stats.passes>0&&iife.stats.passes>0&&orientationGravity({alpha:0,beta:0,gamma:0})[2]===1)document.querySelector('#result').textContent='ESM and browser bundle rendered';
+detach();module.dispose();iife.dispose();
+</script>

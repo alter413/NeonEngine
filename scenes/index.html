@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeonEngine demonstration scenes</title><link rel="icon" href="/studio/neon.svg"><style>
+body{max-width:760px;margin:6vh auto;padding:0 20px;background:#15161a;color:#f3f4f3;font:15px/1.5 system-ui}
+a{color:#c6f879} li{padding:.35rem 0} p{color:#b6b9c3}</style>
+<a href="/">NeonEngine Laboratory</a><h1>Demonstration scenes</h1><p>Open a preset scene and inspect its material in the live laboratory.</p>
+<ol id="scene-links"></ol><script type="module">import { scenes } from '/studio/scenes.ts';
+for(const scene of scenes){const item=document.createElement('li'), a=document.createElement('a');a.textContent=scene.title;a.href='/?scene='+scene.id;item.append(a,' — '+scene.summary);document.querySelector('ol').append(item);}</script></html>

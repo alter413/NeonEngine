@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeonEngine plain HTML / ES modules</title><link rel="icon" href="data:,">
+<style>body{margin:0;background:#111720;color:white;font:16px system-ui}main{height:100svh;display:grid;place-items:center;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}button{position:absolute;bottom:2rem;padding:.65rem 1rem}</style>
+<main><canvas aria-label="Move the pointer to stir the neon liquid"></canvas><button type="button">Add luminous solute</button></main>
+<script type="module">
+import { NeonEngine,getPreset } from '../dist/neonengine.js';
+const engine = new NeonEngine(document.querySelector('canvas'), {scene:{background:null}});
+const liquid = engine.add({...getPreset('chem-blue').object,width:.62,height:.70});
+document.querySelector('button').addEventListener('click',()=>liquid.inject(.65,.39,.8,'emission',.12));
+window.addEventListener('pagehide',()=>engine.dispose(),{once:true});
+</script>

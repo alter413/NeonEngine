@@ -1,0 +1,101 @@
+import { expect,test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+test('lab edits real settings, supports drag, presets, undo and config files',async({page})=>{
+  const issues:string[]=[];
+  page.on('pageerror',e=>issues.push(e.message));
+  await page.goto('/?pause=1');
+  await expect(page.locator('#backend')).toContainText('WebGL 2 HDR');
+  const emission=page.locator('[id="material.emission"]');
+  await emission.fill('3.20');await emission.dispatchEvent('change');
+  await expect.poll(()=>page.evaluate(()=>window.neonLab.all[0].config.material.emission)).toBe(3.2);
+  await page.getByRole('button',{name:'Toggle Emission',exact:true}).click();
+  expect(await page.evaluate(()=>window.neonLab.all[0].config.material.emission)).toBe(0);
+  await page.getByRole('button',{name:'Undo edit',exact:true}).click();
+  expect(await page.evaluate(()=>window.neonLab.all[0].config.material.emission)).toBe(3.2);
+  await page.getByRole('button',{name:'Redo edit',exact:true}).click();
+  expect(await page.evaluate(()=>window.neonLab.all[0].config.material.emission)).toBe(0);
+  await page.getByRole('button',{name:'Duplicate selection',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>window.neonLab.all.length)).toBe(2);
+  await page.getByRole('button',{name:'Move scene objects',exact:true}).click();
+  const box=(await page.locator('#canvas').boundingBox())!;
+  await page.mouse.move(box.x+box.width*.59,box.y+box.height*.55);
+  await page.mouse.down();await page.mouse.move(box.x+box.width*.74,box.y+box.height*.62,{steps:8});await page.mouse.up();
+  expect(await page.evaluate(()=>window.neonLab.all.at(-1)!.config.x)).toBeGreaterThan(.67);
+  await page.getByRole('button',{name:'Solid',exact:true}).click();
+  await page.getByRole('button',{name:'Luminous Type',exact:true}).click();
+  const article=await page.evaluate(()=>window.neonLab.all.at(-1)!.config.shape);
+  expect(article.type).toBe('text');
+  await page.getByRole('button',{name:'Save selected material as a local preset'}).click();
+  await page.getByLabel('Name',{exact:true}).fill('Custom text pulse');
+  await page.getByRole('dialog').getByRole('button',{name:'Save preset',exact:true}).click();
+  await expect(page.locator('#presets')).toContainText('Custom text pulse');
+  const response=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export scene configuration',exact:true}).click();
+  const file=await response,path=await file.path();
+  const json=JSON.parse(await readFile(path!,'utf8'));
+  expect(json.objects).toHaveLength(2);expect(json.objects[1].kind).toBe('solid');
+  await page.locator('#import-file').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"version":999,"objects":[]}')});
+  await expect(page.locator('#message')).toContainText('Unsupported');
+  await page.locator('#import-file').setInputFiles({name:'scene.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...json,objects:[json.objects[1]]}))});
+  await expect(page.locator('#message')).toContainText('Configuration loaded');
+  await expect.poll(()=>page.evaluate(()=>window.neonLab.all.length)).toBe(1);
+  await page.getByRole('button',{name:'Delete selection',exact:true}).click();
+  await expect(page.locator('#empty-view')).toBeVisible();
+  expect(issues).toEqual([]);
+});
+test('mobile viewport can simulate three axes, rotate, and step while paused',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/?pause=1&scene=tilt');
+  await expect(page.locator('#stage-title')).toHaveText('Tilt and shake');
+  await page.locator('[id="emulator.beta"]').fill('40');
+  await page.locator('[id="emulator.gamma"]').fill('-35');
+  await page.selectOption('[id="emulator.screen"]','90');
+  await page.getByRole('button',{name:'Shake device'}).click();
+  const input=await page.evaluate(()=>window.neonLab.sensors.sample);
+  expect(input.source).toBe('emulator');expect(input.angles.beta).toBe(40);
+  expect(input.angles.gamma).toBe(-35);expect(input.shake).toBeGreaterThan(.04);
+  const old=await page.evaluate(()=>window.neonLab.time);
+  await page.getByRole('button',{name:'Step one frame'}).click();
+  expect(await page.evaluate(()=>window.neonLab.time)).toBeCloseTo(old+1/60);
+  await page.setViewportSize({width:844,height:390});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(844);
+  await page.getByRole('button',{name:'Hide the editor'}).click();
+  await expect(page.getByRole('button',{name:'Show editor'})).toBeVisible();
+});
+test('all twelve scenario URLs build visible objects and render in Chrome',async({page})=>{
+  const issues:string[]=[];page.on('pageerror',e=>issues.push(e.message));
+  for (const id of ['chemical','tilt','mix','connected','button','sign','text','lights','glass','stress','svg','inputs']) {
+    await page.goto('/?pause=1&scene='+id);
+    await page.waitForFunction(()=>window.neonLab?.paused);
+    const count=await page.evaluate(()=>window.neonLab.stats.objects);
+    expect(count,`object count for ${id}`).toBeGreaterThan(0);
+    if(id==='glass')await expect(page.locator('.glass-demo')).toBeVisible();
+    if(id==='stress')expect(count).toBe(42);
+    if(id==='button')await page.getByRole('button',{name:'Activate sample'}).click();
+    expect(await page.evaluate(()=>window.neonLab.stats.passes)).toBeGreaterThan(2);
+  }
+  expect(issues).toEqual([]);
+});
+
+test('scene editor imports a backdrop and SVG, edits the receiver, and enters fullscreen',async({page})=>{
+  await page.goto('/?pause=1');
+  await page.waitForFunction(()=>window.neonLab?.paused);
+  await page.getByRole('button',{name:'Scene',exact:true}).click();
+  const tiny=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==','base64');
+  await page.locator('#background-file').setInputFiles({name:'backdrop.png',mimeType:'image/png',buffer:tiny});
+  await expect(page.locator('#backdrop')).toHaveCSS('background-image',/data:image/);
+  await page.getByRole('button',{name:'Add surface',exact:true}).click();
+  await page.locator('[id="surface.transmission"]').fill('0.78');
+  await expect.poll(()=>page.evaluate(()=>window.neonLab.serialize().surfaces[0].transmission)).toBe(.78);
+  await page.getByRole('button',{name:'Object',exact:true}).click();
+  await page.locator('#svg-file').setInputFiles({name:'shape.svg',mimeType:'image/svg+xml',buffer:Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M5 5H95V95H5Z M35 35V65H65V35Z" fill-rule="evenodd"/></svg>')});
+  await expect(page.locator('#message')).toContainText('SVG paths imported');
+  const shape=await page.evaluate(()=>window.neonLab.all[0].config.shape);
+  expect(shape.type).toBe('path');
+  await page.getByRole('button',{name:'Toggle fullscreen',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>Boolean(document.fullscreenElement))).toBe(true);
+  await page.getByRole('button',{name:'Toggle fullscreen',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>Boolean(document.fullscreenElement))).toBe(false);
+});

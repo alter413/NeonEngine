@@ -1,0 +1,65 @@
+{
+  "name": "neonengine",
+  "version": "1.0.2",
+  "description": "Framework-independent WebGL 2 liquid and solid neon materials.",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/types/index.d.ts",
+  "module": "./dist/neonengine.js",
+  "unpkg": "./dist/neonengine.global.js",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/neonengine.js"
+    },
+    "./global": "./dist/neonengine.global.js",
+    "./integration": {
+      "types": "./dist/types/integration.d.ts",
+      "import": "./dist/integration.js"
+    },
+    "./sensors": {
+      "types": "./dist/types/sensors.d.ts",
+      "import": "./dist/sensors.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "examples",
+    "studio/vendor/liquid-glass.js",
+    "studio/vendor/liquid-glass.LICENSE.txt",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4180 --strictPort",
+    "build": "node scripts/build.mjs",
+    "build:studio": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --import tsx --test tests/*.test.ts",
+    "test:chrome": "npm run build && playwright test",
+    "test": "npm run test:unit && npm run test:chrome",
+    "prepack": "npm run build",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.27.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  },
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alter413/NeonEngine.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alter413/NeonEngine/issues"
+  },
+  "homepage": "https://github.com/alter413/NeonEngine#readme"
+}
